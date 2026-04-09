@@ -3,6 +3,8 @@ post:
   description: >
     Creates a new at-home appointment (Good Faith Exam) in the Spakinect system.
     Automatically handles patient creation or lookup based on provided details.
+    Optionally, intake answers can be submitted when creating the appointment;
+    these are pre-filled for the patient when they start the visit.
   operationId: createAppointment
   tags:
     - Appointments
@@ -26,6 +28,36 @@ post:
               requested_treatments:
                 - Botox Injection
                 - Dermal Filler
+          with_intake_answers:
+            summary: Appointment with pre-filled intake answers
+            value:
+              patient_details:
+                first_name: Jane
+                last_name: Smith
+                email: jane.smith@example.com
+                phone: "+1987654321"
+              location_id: loc_12345
+              appointment_time: 1640995200
+              requested_treatments:
+                - Botox Injection
+              intake_answers:
+                - question: pregnant-breastfeeding-ivf
+                  answer: No
+                - question: allergies
+                  answer:
+                    selected: yes
+                    items:
+                      - Penicillin
+                - question: medical-conditions
+                  answer:
+                    selected: no
+                    items: []
+                - question: medications
+                  answer:
+                    selected: yes
+                    items:
+                      - Aspirin
+                      - Vitamin D
   responses:
     "201":
       description: Appointment created successfully

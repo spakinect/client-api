@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Spakinect Client Integration API",
-    "description": "API for Client systems (medspas, clinics) to integrate with the Spakinect telemedicine platform. Provides endpoints for managing patient appointments, retrieving treatments, checking visit statuses, and configuring webhooks.\n",
+    "description": "API for Client systems (medspas, clinics) to integrate with the Spakinect telemedicine platform. Provides endpoints for managing patient appointments, retrieving treatments, checking visit statuses, listing completed GFEs, and configuring webhooks.\n",
     "version": "1.0.0",
     "contact": {
       "name": "Spakinect Support",
@@ -36,13 +36,17 @@
     {
       "name": "Visits",
       "description": "Operations for checking visit status and details"
+    },
+    {
+      "name": "GFEs",
+      "description": "Operations for listing completed Good Faith Exam visits"
     }
   ],
   "paths": {
     "/appointments": {
       "post": {
         "summary": "Create New Appointment",
-        "description": "Creates a new at-home appointment (Good Faith Exam) in the Spakinect system. Automatically handles patient creation or lookup based on provided details.\n",
+        "description": "Creates a new at-home appointment (Good Faith Exam) in the Spakinect system. Automatically handles patient creation or lookup based on provided details. Optionally, intake answers can be submitted when creating the appointment; these are pre-filled for the patient when they start the visit.\n",
         "operationId": "createAppointment",
         "tags": [
           "Appointments"
@@ -69,6 +73,54 @@
                     "requested_treatments": [
                       "Botox Injection",
                       "Dermal Filler"
+                    ]
+                  }
+                },
+                "with_intake_answers": {
+                  "summary": "Appointment with pre-filled intake answers",
+                  "value": {
+                    "patient_details": {
+                      "first_name": "Jane",
+                      "last_name": "Smith",
+                      "email": "jane.smith@example.com",
+                      "phone": "+1987654321"
+                    },
+                    "location_id": "loc_12345",
+                    "appointment_time": 1640995200,
+                    "requested_treatments": [
+                      "Botox Injection"
+                    ],
+                    "intake_answers": [
+                      {
+                        "question": "pregnant-breastfeeding-ivf",
+                        "answer": "No"
+                      },
+                      {
+                        "question": "allergies",
+                        "answer": {
+                          "selected": "yes",
+                          "items": [
+                            "Penicillin"
+                          ]
+                        }
+                      },
+                      {
+                        "question": "medical-conditions",
+                        "answer": {
+                          "selected": "no",
+                          "items": []
+                        }
+                      },
+                      {
+                        "question": "medications",
+                        "answer": {
+                          "selected": "yes",
+                          "items": [
+                            "Aspirin",
+                            "Vitamin D"
+                          ]
+                        }
+                      }
                     ]
                   }
                 }
@@ -260,6 +312,84 @@
           }
         }
       }
+    },
+    "/gfes": {
+      "get": {
+        "summary": "Get Completed GFEs",
+        "description": "**Endpoint:** `GET /gfes?status=completed`\n\nRetrieves all completed Good Faith Exam (GFE) visits for the authenticated Client.\n Only visits with status\n'Completed' are returned. Each GFE includes patient details, treatment decisions\n(approved, conditionally approved, deferred), and a signed PDF link when available.\n",
+        "operationId": "getCompletedGFEs",
+        "tags": [
+          "GFEs"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "path",
+            "required": true,
+            "description": "Must be \"completed\" to fetch completed GFEs",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "completed"
+              ],
+              "example": "completed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed GFEs retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletedGFEsResponse"
+                },
+                "example": {
+                  "success": true,
+                  "count": 2,
+                  "gfes": [
+                    {
+                      "gfe_id": "gfe_abc123xyz789",
+                      "status": "Completed",
+                      "requested_treatments": [
+                        "Botox Injection",
+                        "Dermal Filler"
+                      ],
+                      "patient_details": {
+                        "name": "Jane Smith",
+                        "first_name": "Jane",
+                        "last_name": "Smith",
+                        "dob": "01/15/1990",
+                        "email": "jane.smith@example.com"
+                      },
+                      "pdf_link": "https://storage.googleapis.com/...",
+                      "approved_treatments": [
+                        "Botox Injection"
+                      ],
+                      "conditionally_approved_treatments": [
+                        "Dermal Filler"
+                      ],
+                      "deferred_treatments": []
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -306,6 +436,61 @@
               "Botox Injection",
               "Dermal Filler"
             ]
+          },
+          "intake_answers": {
+            "x-optional": true,
+            "type": "array",
+            "description": "Optional. Submit intake question answers while creating the appointment so the\npatient sees them pre-filled when they open the intake form.\n\nSupported question codes:\n- pregnant-breastfeeding-ivf (pregnancy/breastfeeding/IVF status)\n- medications\n- allergies\n- medical-conditions\n",
+            "items": {
+              "type": "object",
+              "required": [
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "description": "The question_code of the intake question. Supported values: pregnant-breastfeeding-ivf, allergies, medical-conditions, medications.\n"
+                },
+                "answer": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "description": "For single choice questions (e.g. pregnant-breastfeeding-ivf). Must be \"Yes\", \"No\", or \"N/A\".",
+                      "enum": [
+                        "Yes",
+                        "No",
+                        "N/A"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "description": "For yes_no_list questions (allergies, medical-conditions, medications). When selected is \"no\", items must be [].",
+                      "required": [
+                        "selected",
+                        "items"
+                      ],
+                      "properties": {
+                        "selected": {
+                          "type": "string",
+                          "enum": [
+                            "yes",
+                            "no"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "description": "List of items (must be empty when selected is \"no\").",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "additionalProperties": false
@@ -377,6 +562,11 @@
           "email"
         ],
         "properties": {
+          "dob": {
+            "type": "string",
+            "description": "Date of birth in MM/DD/YYYY format",
+            "example": "01/15/1990"
+          },
           "name": {
             "type": "string",
             "description": "Patient's full name",
@@ -505,6 +695,10 @@
               "type": "string"
             },
             "example": []
+          },
+          "pdf_link": {
+            "type": "string",
+            "description": "Signed URL to download the GFE PDF. Present when a PDF is available. URL expires after a short period; request a new one via the API if needed.\n"
           }
         },
         "additionalProperties": false
@@ -523,6 +717,34 @@
           },
           "data": {
             "$ref": "#/components/schemas/VisitData"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompletedGFEsResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "count",
+          "gfes"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Indicates if the request was processed successfully",
+            "example": true
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of completed GFEs returned",
+            "example": 2
+          },
+          "gfes": {
+            "type": "array",
+            "description": "List of completed GFE visit data",
+            "items": {
+              "$ref": "#/components/schemas/VisitData"
+            }
           }
         },
         "additionalProperties": false
@@ -771,6 +993,13 @@
                   "success": false,
                   "error": "GFE ID is required"
                 }
+              },
+              "status_param_required": {
+                "summary": "Invalid status path parameter (GET /gfes/{status})",
+                "value": {
+                  "success": false,
+                  "error": "status path parameter must be \"completed\""
+                }
               }
             }
           }
@@ -897,7 +1126,8 @@
       "tags": [
         "Appointments",
         "Treatments",
-        "Visits"
+        "Visits",
+        "GFEs"
       ]
     }
   ]

@@ -26,6 +26,53 @@ CreateAppointmentRequest:
       example:
         - Botox Injection
         - Dermal Filler
+    intake_answers:
+      x-optional: true
+      type: array
+      description: |
+        Optional. Submit intake question answers while creating the appointment so the
+        patient sees them pre-filled when they open the intake form.
+
+        Supported question codes:
+        - pregnant-breastfeeding-ivf (pregnancy/breastfeeding/IVF status)
+        - medications
+        - allergies
+        - medical-conditions
+      items:
+        type: object
+        required:
+          - question
+          - answer
+        properties:
+          question:
+            type: string
+            description: >
+              The question_code of the intake question. Supported values:
+              pregnant-breastfeeding-ivf, allergies, medical-conditions, medications.
+          answer:
+            oneOf:
+              - type: string
+                description: For single choice questions (e.g. pregnant-breastfeeding-ivf). Must be "Yes", "No", or "N/A".
+                enum:
+                  - Yes
+                  - No
+                  - N/A
+              - type: object
+                description: For yes_no_list questions (allergies, medical-conditions, medications). When selected is "no", items must be [].
+                required:
+                  - selected
+                  - items
+                properties:
+                  selected:
+                    type: string
+                    enum:
+                      - yes
+                      - no
+                  items:
+                    type: array
+                    description: List of items (must be empty when selected is "no").
+                    items:
+                      type: string
   additionalProperties: false
 
 CreateAppointmentResponse:
