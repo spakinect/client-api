@@ -1,8 +1,9 @@
 post:
-  summary: Create New Appointment
+  summary: Creates a new At-Home Visit
   description: >
-    Creates a new at-home appointment (Good Faith Exam) in the Spakinect system.
-    Automatically handles patient creation or lookup based on provided details.
+    Creates a new At-Home Visit (Good Faith Exam (GFE)) in the Spakinect system.
+    The patient will be emailed and texted a link to complete their GFE prior to
+    their appointment at the medspa.
     Optionally, intake answers can be submitted when creating the appointment;
     these are pre-filled for the patient when they start the visit.
   operationId: createAppointment
@@ -29,7 +30,7 @@ post:
                 - Botox Injection
                 - Dermal Filler
           with_intake_answers:
-            summary: Appointment with pre-filled intake answers
+            summary: Appointment with intake answers
             value:
               patient_details:
                 first_name: Jane

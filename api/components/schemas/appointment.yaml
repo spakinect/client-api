@@ -14,7 +14,11 @@ CreateAppointmentRequest:
       example: loc_12345
     appointment_time:
       type: integer
-      description: Unix timestamp of the appointment date and time
+      description: >
+        Unix timestamp of the appointment date and time with the medspa. This is
+        different from the appointment time with Spakinect (provider). To schedule
+        an appointment with a Spakinect provider, the patient can use the Schedule
+        link in the email sent from Spakinect.
       example: 1640995200
       minimum: 1
     requested_treatments:
