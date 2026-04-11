@@ -29,11 +29,13 @@ tags:
 paths:
   /appointments:
     post:
-      summary: Create New Appointment
+      summary: Creates a new At-Home Visit
       description: >
-        Creates a new at-home appointment (Good Faith Exam) in the Spakinect
-        system. Automatically handles patient creation or lookup based on
-        provided details.
+        Creates a new At-Home Visit (Good Faith Exam (GFE)) in the Spakinect
+        system. The patient will be emailed and texted a link to complete their
+        GFE prior to their appointment at the medspa. Optionally, intake answers
+        can be submitted when creating the appointment; these are pre-filled for
+        the patient when they start the visit.
       operationId: createAppointment
       tags:
         - Appointments
@@ -57,6 +59,36 @@ paths:
                   requested_treatments:
                     - Botox Injection
                     - Dermal Filler
+              with_intake_answers:
+                summary: Appointment with intake answers
+                value:
+                  patient_details:
+                    first_name: Jane
+                    last_name: Smith
+                    email: jane.smith@example.com
+                    phone: '+1987654321'
+                  location_id: loc_12345
+                  appointment_time: 1640995200
+                  requested_treatments:
+                    - Botox Injection
+                  intake_answers:
+                    - question: pregnant-breastfeeding-ivf
+                      answer: 'No'
+                    - question: allergies
+                      answer:
+                        selected: 'yes'
+                        items:
+                          - Penicillin
+                    - question: medical-conditions
+                      answer:
+                        selected: 'no'
+                        items: []
+                    - question: medications
+                      answer:
+                        selected: 'yes'
+                        items:
+                          - Aspirin
+                          - Vitamin D
       responses:
         '201':
           description: Appointment created successfully
@@ -276,7 +308,12 @@ components:
           example: loc_12345
         appointment_time:
           type: integer
-          description: Unix timestamp of the appointment date and time
+          description: >
+            Unix timestamp of the appointment date and time with the medspa.
+            This is different from the appointment time with Spakinect
+            (provider). To schedule an appointment with a Spakinect provider,
+            the patient can use the Schedule link in the email sent from
+            Spakinect.
           example: 1640995200
           minimum: 1
         requested_treatments:
@@ -288,6 +325,66 @@ components:
           example:
             - Botox Injection
             - Dermal Filler
+        intake_answers:
+          x-optional: true
+          type: array
+          description: >
+            Optional. Submit intake question answers while creating the
+            appointment so the
+
+            patient sees them pre-filled when they open the intake form.
+
+
+            Supported question codes:
+
+            - pregnant-breastfeeding-ivf (pregnancy/breastfeeding/IVF status)
+
+            - medications
+
+            - allergies
+
+            - medical-conditions
+          items:
+            type: object
+            required:
+              - question
+              - answer
+            properties:
+              question:
+                type: string
+                description: >
+                  The question_code of the intake question. Supported values:
+                  pregnant-breastfeeding-ivf, allergies, medical-conditions,
+                  medications.
+              answer:
+                oneOf:
+                  - type: string
+                    description: >-
+                      For single choice questions (e.g.
+                      pregnant-breastfeeding-ivf). Must be "Yes", "No", or
+                      "N/A".
+                    enum:
+                      - 'Yes'
+                      - 'No'
+                      - N/A
+                  - type: object
+                    description: >-
+                      For yes_no_list questions (allergies, medical-conditions,
+                      medications). When selected is "no", items must be [].
+                    required:
+                      - selected
+                      - items
+                    properties:
+                      selected:
+                        type: string
+                        enum:
+                          - 'yes'
+                          - 'no'
+                      items:
+                        type: array
+                        description: List of items (must be empty when selected is "no").
+                        items:
+                          type: string
       additionalProperties: false
     CreateAppointmentResponse:
       type: object
