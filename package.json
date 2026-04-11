@@ -27,7 +27,7 @@
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.8.1",
     "@docusaurus/types": "3.8.1",
-    "@redocly/cli": "^1.25.0"
+    "@redocly/cli": "^1.34.11"
   },
   "overrides": {
     "@docusaurus/core": "3.8.1",
@@ -54,4 +54,3 @@
     "node": ">=18.0"
   }
 }
-

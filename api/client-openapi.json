@@ -45,8 +45,8 @@
   "paths": {
     "/appointments": {
       "post": {
-        "summary": "Create New Appointment",
-        "description": "Creates a new at-home appointment (Good Faith Exam) in the Spakinect system. Automatically handles patient creation or lookup based on provided details. Optionally, intake answers can be submitted when creating the appointment; these are pre-filled for the patient when they start the visit.\n",
+        "summary": "Creates a new At-Home Visit",
+        "description": "Creates a new At-Home Visit (Good Faith Exam (GFE)) in the Spakinect system. The patient will be emailed and texted a link to complete their GFE prior to their appointment at the medspa. Optionally, intake answers can be submitted when creating the appointment; these are pre-filled for the patient when they start the visit.\n",
         "operationId": "createAppointment",
         "tags": [
           "Appointments"
@@ -77,7 +77,7 @@
                   }
                 },
                 "with_intake_answers": {
-                  "summary": "Appointment with pre-filled intake answers",
+                  "summary": "Appointment with intake answers",
                   "value": {
                     "patient_details": {
                       "first_name": "Jane",
@@ -421,7 +421,7 @@
           },
           "appointment_time": {
             "type": "integer",
-            "description": "Unix timestamp of the appointment date and time",
+            "description": "Unix timestamp of the appointment date and time with the medspa. This is different from the appointment time with Spakinect (provider). To schedule an appointment with a Spakinect provider, the patient can use the Schedule link in the email sent from Spakinect.\n",
             "example": 1640995200,
             "minimum": 1
           },
