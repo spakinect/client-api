@@ -14,12 +14,15 @@ VisitData:
       type: string
       description: Current status of the visit
       enum:
-        - Processing
-        - Pending Review
-        - Approved
+        - Waiting
+        - In Progress
         - Completed
-        - Cancelled
-        - Rejected
+        - Processing
+        - Scheduled
+        - Completed in clinic
+        - Not Completed
+        - Cancelled by client
+        - Provider Cancelled
       example: Processing
     requested_treatments:
       type: array
